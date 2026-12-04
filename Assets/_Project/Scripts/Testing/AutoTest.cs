@@ -148,8 +148,18 @@ namespace ZombieEscape
         {
             Tp(standAt, yaw);
             yield return null;
+            // Head bob / camera shake settle over a few frames after a teleport, which can push the ray off
+            // small targets (register keys). Re-aim each frame until the camera stops moving.
+            Vector3 last = fpc.Cam.transform.position;
+            for (int i = 0; i < 20; i++)
+            {
+                Look(lookAt);
+                yield return null;
+                Vector3 now = fpc.Cam.transform.position;
+                if (i >= 2 && (now - last).sqrMagnitude < 1e-6f) break;
+                last = now;
+            }
             Look(lookAt);
-            yield return null;
             yield return null;
         }
 
