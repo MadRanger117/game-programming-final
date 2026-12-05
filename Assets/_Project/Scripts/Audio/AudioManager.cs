@@ -20,6 +20,8 @@ namespace ZombieEscape
         /// <summary>0..1: the calm café music drifts out of tune (later stages).</summary>
         public float MusicWarp;
         float dreadSmoothed, tapeT, tapeHold, tapeDur;
+        /// <summary>0 on the title screen (silent), fades to 1 once the game starts.</summary>
+        float started;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { I = null; }
@@ -67,9 +69,21 @@ namespace ZombieEscape
 
         void Update()
         {
+            var gm = GameManager.I;
+            // The title screen is silent; the café music fades in when the player presses Play.
+            bool onMenu = gm == null || gm.State == GameState.Menu;
+            if (onMenu)
+            {
+                started = 0f;
+                if (musicCalm.isPlaying) { musicCalm.Stop(); musicDread.Stop(); ambience.Stop(); }
+                return;
+            }
+            if (!musicCalm.isPlaying) { musicCalm.Play(); musicDread.Play(); ambience.Play(); }
+            started = Mathf.MoveTowards(started, 1f, Time.unscaledDeltaTime / 2.5f);
+
             dreadSmoothed = Mathf.MoveTowards(dreadSmoothed, Dread, Time.unscaledDeltaTime * 0.15f);
-            musicCalm.volume = MusicVolume * (1f - dreadSmoothed);
-            musicDread.volume = MusicVolume * 1.3f * dreadSmoothed;
+            musicCalm.volume = MusicVolume * (1f - dreadSmoothed) * started;
+            musicDread.volume = MusicVolume * 1.3f * dreadSmoothed * started;
             float pitch = Mathf.Lerp(1f, 0.94f, dreadSmoothed) + Mathf.Sin(Time.unscaledTime * 0.7f) * 0.035f * MusicWarp;
             if (tapeT > 0)
             {
@@ -83,13 +97,15 @@ namespace ZombieEscape
                 ambience.volume = el < tapeDur ? ambience.volume : 0f;
             }
             musicCalm.pitch = pitch;
-            ambience.volume = Mathf.MoveTowards(ambience.volume, AmbienceVolume, Time.unscaledDeltaTime * 0.2f);
+            ambience.volume = Mathf.MoveTowards(ambience.volume, AmbienceVolume * started, Time.unscaledDeltaTime * 0.2f);
             ambience.pitch = Mathf.MoveTowards(ambience.pitch, AmbiencePitch, Time.unscaledDeltaTime * 0.05f);
 
-            var gm = GameManager.I;
             bool paused = gm != null && (gm.State == GameState.Paused || gm.State == GameState.GameOver);
             foreach (var s in pool3D) if (paused && s.isPlaying) s.Pause(); else if (!paused) s.UnPause();
         }
+
+        /// <summary>True while the music is actually playing at a non-zero volume.</summary>
+        public bool MusicAudible => (musicCalm.isPlaying && musicCalm.volume > 0.001f) || (musicDread.isPlaying && musicDread.volume > 0.001f);
 
         /// <summary>The music winds down like a stopped tape, stays silent for a moment, then resumes.</summary>
         public void TapeStop(float slide, float hold)

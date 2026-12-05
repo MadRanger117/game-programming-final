@@ -22,7 +22,7 @@ namespace ZombieEscape
         float bigT, bigDur, captionT;
         Color overlayFrom, overlayTo; float overlayT, overlayDur;
         bool cinematic;
-        RectTransform docSymbols;
+        RectTransform docSymbols, menuContent;
         float toastT, subT, waveT, fadeT;
         int docOpenFrame;
         bool returnToJournal;
@@ -199,6 +199,7 @@ namespace ZombieEscape
             bigCg.alpha = bigT > 0 ? Mathf.Clamp01(Mathf.Min((bigDur - bigT) / 0.8f, bigT / 0.8f)) : 0f;
             captionCg.alpha = Mathf.Clamp01(captionT * 1.5f);
             hudCg.alpha = Mathf.MoveTowards(hudCg.alpha, cinematic ? 0f : 1f, dt * 2f);
+            FitMenu();
 
             if (hud.gameObject.activeSelf)
             {
@@ -372,8 +373,8 @@ namespace ZombieEscape
             UIF.Place(objective.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -56), new Vector2(640, 64));
             subObjective = UIF.Shadowed(UIF.Txt(hud, "SubObjective", "", 19, UIF.Muted, TextAnchor.UpperLeft, FontStyle.Italic));
             UIF.Place(subObjective.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -118), new Vector2(640, 50));
-            var hintLabel = UIF.Shadowed(UIF.Txt(hud, "HintLabel", "<color=#F2B86B>H</color>  hint     <color=#F2B86B>Tab</color>  journal", 17, UIF.Muted, TextAnchor.UpperRight));
-            UIF.Place(hintLabel.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -66), new Vector2(400, 30));
+            var hintLabel = UIF.Shadowed(UIF.Txt(hud, "HintLabel", "<color=#F2B86B>F</color>  flashlight     <color=#F2B86B>H</color>  hint     <color=#F2B86B>Tab</color>  journal", 17, UIF.Muted, TextAnchor.UpperRight));
+            UIF.Place(hintLabel.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -66), new Vector2(560, 30));
             keyItems = UIF.Shadowed(UIF.Txt(hud, "KeyItems", "", 21, UIF.TextCol, TextAnchor.LowerRight));
             UIF.Place(keyItems.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-40, 130), new Vector2(500, 130));
 
@@ -458,29 +459,50 @@ namespace ZombieEscape
         {
             menuRoot = FullPanel(ct, "MainMenu", new Color(0.01f, 0.01f, 0.015f, 0.55f));
             var vign = UIF.Img(menuRoot, "LeftShade", new Color(0, 0, 0, 0.55f));
-            UIF.Place(vign.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(900, 1080));
-            var title = UIF.Shadowed(UIF.Txt(menuRoot, "Title", "ZOMBIE PUZZLE\nESCAPE ROOM", 84, UIF.TextCol, TextAnchor.UpperLeft, FontStyle.Bold), 1f);
-            UIF.Place(title.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(110, -140), new Vector2(1000, 220));
-            var tag = UIF.Shadowed(UIF.Txt(menuRoot, "Tagline", "Same café. Same order. Same morning.", 30, UIF.Accent, TextAnchor.UpperLeft, FontStyle.Italic));
-            UIF.Place(tag.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(114, -370), new Vector2(1000, 50));
+            vign.rectTransform.anchorMin = new Vector2(0, 0);
+            vign.rectTransform.anchorMax = new Vector2(0, 1);
+            vign.rectTransform.pivot = new Vector2(0, 0.5f);
+            vign.rectTransform.sizeDelta = new Vector2(900, 0);
+            vign.rectTransform.anchoredPosition = Vector2.zero;
 
-            var col = UIF.Rect("Buttons", menuRoot);
-            UIF.Place(col, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(110, -60), new Vector2(380, 300));
+            // Everything else is laid out on a fixed 1920x1080 board that is scaled down to fit the window
+            // (see FitMenu), so the buttons can never slide up over the title on short or wide screens.
+            menuContent = UIF.Rect("Content", menuRoot);
+            UIF.Place(menuContent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920, 1080));
+
+            var title = UIF.Shadowed(UIF.Txt(menuContent, "Title", "ZOMBIE PUZZLE\nESCAPE ROOM", 84, UIF.TextCol, TextAnchor.UpperLeft, FontStyle.Bold), 1f);
+            UIF.Place(title.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(110, -120), new Vector2(1000, 220));
+            var tag = UIF.Shadowed(UIF.Txt(menuContent, "Tagline", "Same café. Same order. Same morning.", 30, UIF.Accent, TextAnchor.UpperLeft, FontStyle.Italic));
+            UIF.Place(tag.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(114, -350), new Vector2(1000, 50));
+
+            var col = UIF.Rect("Buttons", menuContent);
+            UIF.Place(col, new Vector2(0, 1), new Vector2(0, 1), new Vector2(110, -450), new Vector2(380, 240));
             UIF.Btn(col, "Play", () => { GameManager.I.StartGame(); FadeIn(); Toast("...you must have dozed off for a second.", 4f); }, new Vector2(0, 80));
             UIF.Btn(col, "Settings", () => OpenSettings(GameState.Menu), new Vector2(0, 0));
             UIF.Btn(col, "Quit", () => GameManager.I.Quit(), new Vector2(0, -80));
 
-            menuBest = UIF.Txt(menuRoot, "Best", "", 24, UIF.Muted, TextAnchor.MiddleLeft);
-            UIF.Place(menuBest.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(110, -240), new Vector2(600, 40));
+            menuBest = UIF.Txt(menuContent, "Best", "", 24, UIF.Muted, TextAnchor.MiddleLeft);
+            UIF.Place(menuBest.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(110, -715), new Vector2(600, 40));
 
-            var controls = UIF.Txt(menuRoot, "Controls",
-                "<color=#F2B86B>WASD</color> move     <color=#F2B86B>Mouse</color> look     <color=#F2B86B>Shift</color> sprint     " +
-                "<color=#F2B86B>E</color> interact / pick up / read     <color=#F2B86B>E / RMB</color> turn dials     <color=#F2B86B>LMB</color> throw     <color=#F2B86B>Q</color> drop\n" +
-                "<color=#F2B86B>F</color> flashlight     <color=#F2B86B>Tab</color> journal     <color=#F2B86B>H</color> hint     <color=#F2B86B>Esc</color> pause",
+            var note = UIF.Txt(menuContent, "Note", "You can't kill them. You can only slow them down. Escape before they overwhelm you.", 22, UIF.Muted, TextAnchor.LowerLeft, FontStyle.Italic);
+            UIF.Place(note.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 140), new Vector2(1700, 40));
+            var controls = UIF.Txt(menuContent, "Controls",
+                "<color=#F2B86B>WASD</color>  move      <color=#F2B86B>Mouse</color>  look      <color=#F2B86B>Shift</color>  sprint      " +
+                "<color=#F2B86B>E</color>  interact, pick up, read      <color=#F2B86B>Left click</color>  throw      <color=#F2B86B>Q</color>  drop\n" +
+                "<color=#F2B86B>E / Right click</color>  turn dials forward / back      <color=#F2B86B>F</color>  flashlight      " +
+                "<color=#F2B86B>Tab</color>  journal      <color=#F2B86B>H</color>  hint      <color=#F2B86B>Esc</color>  pause",
                 22, UIF.TextCol, TextAnchor.LowerLeft);
             UIF.Place(controls.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 50), new Vector2(1700, 70));
-            var note = UIF.Txt(menuRoot, "Note", "You can't kill them. You can only slow them down. Escape before they overwhelm you.", 22, UIF.Muted, TextAnchor.LowerLeft, FontStyle.Italic);
-            UIF.Place(note.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 130), new Vector2(1700, 40));
+        }
+
+        /// <summary>Scales the 1920x1080 menu board down so all of it fits inside the canvas.</summary>
+        void FitMenu()
+        {
+            if (menuContent == null || !menuRoot.gameObject.activeInHierarchy) return;
+            var size = menuRoot.rect.size;
+            if (size.x <= 0 || size.y <= 0) return;
+            float k = Mathf.Min(1f, size.x / 1920f, size.y / 1080f);
+            menuContent.localScale = new Vector3(k, k, 1f);
         }
 
         void BuildPause(Transform ct)
@@ -503,13 +525,14 @@ namespace ZombieEscape
             UIF.Sld(settingsRoot, "Mouse sensitivity", 0.2f, 3f, GameSettings.Sensitivity, v => v.ToString("0.00"), v => GameSettings.Sensitivity = v, new Vector2(0, 120));
             UIF.Sld(settingsRoot, "Volume", 0f, 1f, GameSettings.Volume, v => Mathf.RoundToInt(v * 100) + "%", v => GameSettings.Volume = v, new Vector2(0, 40));
             UIF.Sld(settingsRoot, "Field of view", 60f, 100f, GameSettings.Fov, v => Mathf.RoundToInt(v).ToString(), v => GameSettings.Fov = v, new Vector2(0, -40));
+            UIF.Sld(settingsRoot, "Brightness", -0.5f, 1.5f, GameSettings.Brightness, v => (v >= 0 ? "+" : "") + v.ToString("0.0"), v => GameSettings.Brightness = v, new Vector2(0, -120));
             UIF.Btn(settingsRoot, "Back", () =>
             {
                 settingsRoot.gameObject.SetActive(false);
                 if (settingsReturn == GameState.Paused) pauseRoot.gameObject.SetActive(true);
                 else menuRoot.gameObject.SetActive(true);
                 PlayerPrefs.Save();
-            }, new Vector2(0, -180));
+            }, new Vector2(0, -230));
             settingsRoot.gameObject.SetActive(false);
         }
 

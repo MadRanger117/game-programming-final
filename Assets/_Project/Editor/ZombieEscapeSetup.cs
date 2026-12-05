@@ -90,6 +90,18 @@ namespace ZombieEscape.EditorTools
         static AutoTestLauncher()
         {
             if (!Environment.GetCommandLineArgs().Contains("-zeAutoTest")) return;
+            // In -batchmode the editor doesn't tick the player loop on its own, and Unity's own startup
+            // exceptions can trip Error Pause, so Play mode would sit on its first frame. Pump it manually.
+            // (Registered on every domain reload, including the one on entering Play mode.)
+            if (Application.isBatchMode)
+            {
+                EditorApplication.update += () =>
+                {
+                    if (!EditorApplication.isPlaying) return;
+                    if (EditorApplication.isPaused) EditorApplication.isPaused = false;
+                    EditorApplication.QueuePlayerLoopUpdate();
+                };
+            }
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             EditorApplication.delayCall += () =>
             {

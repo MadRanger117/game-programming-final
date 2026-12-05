@@ -20,9 +20,16 @@ The scene contains only a `GameBootstrap` object. The whole level, the NavMesh, 
 | LMB | throw held item |
 | Q | drop held item |
 | F | flashlight |
-| H | hint (3 levels per step; never pauses the game) |
+| H | hint (3 levels per step: a nudge, where the clue is, then the answer; each deeper level unlocks 45 s after the last; never pauses the game) |
 | Tab | journal (re-read clues, memories found) |
 | Esc | pause |
+
+## Presentation notes
+- The title screen is silent; the café music fades in when you press Play.
+- The menu is laid out on a 1920x1080 board that scales down to fit, so nothing overlaps on short or ultra-wide windows.
+- Whatever is under the crosshair and can be used is tinted warm.
+- Settings has a Brightness slider (exposure, default +0.3).
+- An open door doesn't hide you: a zombie next to it reaches around the edge.
 
 ## Story
 You keep waking in the same café, on the same morning, with the same order. The building comes apart a little
@@ -31,7 +38,7 @@ morning actually went. The ending is a short, uninterruptible cinematic. It is d
 
 ## Route (spoilers)
 1. **Café.**
-   - **Register:** the receipt was printed at **08:24**. Key 0-8-2-4 into the register (E up / RMB down), then press TOTAL. The drawer holds a small key and a torn page.
+   - **Register:** the receipt was printed at **08:24**. Key 0-8-2-4 into the register (E up / RMB down), then press the red TOTAL key. The drawer holds a small key and a torn page.
    - **Staff cupboard:** at the east end of the counter. The small key opens it. Inside are the **hall key** and a spare **fuse**.
    - **Hallway door:** the hall key unlocks the wooden door in the north-west corner.
    - **Long-case clock (needed for the radio):** three clues say which hand points at which symbol on the face.
@@ -39,7 +46,7 @@ morning actually went. The ending is a short, uninterruptible cinematic. It is d
      - The scratches on the café bookshelf: the long hand to the star (4).
      - The child's drawing in the hallway: the thin hand to the spiral (8).
 
-     Setting the hands opens the case, which holds the radio card "10_._".
+     The hands and their winding keys are colour-coded (short = gold, long = blue, thin = red) and each key's prompt shows where its hand points. Setting the hands opens the case, which holds the radio card "10_._".
 2. **Hallway.** The drawer at the far east end refills with throwables. Through the wooden window in the west arm you can see a brass bell-push on a pillar.
    - First throw: knocks the cork board off the bell-push.
    - Second throw: presses it, which unlocks the bookstore.

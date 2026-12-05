@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -22,6 +23,14 @@ namespace ZombieEscape
         float repeatT;
         int repeatDir;
 
+        // focus highlight: the object under the crosshair is tinted warm so it's clear what E will use
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly Color HighlightTint = new Color(1f, 0.72f, 0.42f);
+        readonly List<Renderer> lit = new List<Renderer>();
+        readonly List<Renderer> scratch = new List<Renderer>();
+        MaterialPropertyBlock mpb;
+        IInteractable litFor;
+
         /// <summary>Disables all interaction (used by the ending cinematic).</summary>
         public bool Locked;
 
@@ -33,9 +42,10 @@ namespace ZombieEscape
         void Update()
         {
             var gm = GameManager.I;
-            if (gm == null || gm.State != GameState.Playing || Locked) { Focus = null; FocusPrompt = null; repeatDir = 0; return; }
+            if (gm == null || gm.State != GameState.Playing || Locked) { Focus = null; FocusPrompt = null; repeatDir = 0; Highlight(null); return; }
 
             UpdateFocus();
+            Highlight(Focus);
 
             var kb = Keyboard.current;
             var mouse = Mouse.current;
@@ -83,6 +93,37 @@ namespace ZombieEscape
             if (string.IsNullOrEmpty(p)) return;
             Focus = it;
             FocusPrompt = (Held != null && it is Throwable) ? p + " (swap)" : p;
+        }
+
+        void OnDisable() => Highlight(null);
+
+        /// <summary>Tints the focused interactable's own renderers (not those of nested interactables).</summary>
+        void Highlight(IInteractable it)
+        {
+            if (ReferenceEquals(it, litFor) && (it == null || lit.Count == 0 || lit[0] != null)) return;
+            foreach (var r in lit) if (r != null) r.SetPropertyBlock(null);
+            lit.Clear();
+            litFor = it;
+            if (!(it is Component c) || c == null || it is Throwable t && t == Held) return;
+            if (mpb == null) mpb = new MaterialPropertyBlock();
+            c.GetComponentsInChildren(false, scratch);
+            if (scratch.Count > 60) { scratch.Clear(); return; }   // big set pieces: the prompt is enough
+            foreach (var r in scratch)
+            {
+                if (!(r is MeshRenderer) || !r.enabled || r.sharedMaterial == null || !r.sharedMaterial.HasProperty(BaseColorId)) continue;
+                if (!ReferenceEquals(r.GetComponentInParent<IInteractable>(), it)) continue;
+                var baseCol = r.sharedMaterial.GetColor(BaseColorId);
+                var hi = new Color(
+                    Mathf.Min(1f, baseCol.r * 1.25f * HighlightTint.r + 0.1f),
+                    Mathf.Min(1f, baseCol.g * 1.25f * HighlightTint.g + 0.07f),
+                    Mathf.Min(1f, baseCol.b * 1.25f * HighlightTint.b + 0.03f),
+                    baseCol.a);
+                mpb.Clear();
+                mpb.SetColor(BaseColorId, hi);
+                r.SetPropertyBlock(mpb);
+                lit.Add(r);
+            }
+            scratch.Clear();
         }
 
         public void PickUp(Throwable t)

@@ -22,6 +22,8 @@ namespace ZombieEscape
         public readonly int[] Steps = { 3, 3, 7 };
         public static readonly int[] Solution = { 11, 4, 8 };
         static readonly string[] HandNames = { "short hand", "long hand", "thin hand" };
+        static readonly string[] HandColours = { "#E0A640", "#5B7FE0", "#E0473A" };
+        static readonly string[] ColourNames = { "gold", "blue", "red" };
 
         public bool Solved { get; private set; }
         float[] shown = new float[3];       // displayed angle in steps (animated)
@@ -49,7 +51,7 @@ namespace ZombieEscape
             AudioManager.At(Sfx.Tick, transform.position, 0.5f);
             string msg;
             if (!Solved)
-                msg = "The clock has stopped. Three marks are painted on the face: an eye, a star and a spiral. Three brass keys under the face turn the hands.";
+                msg = "The clock has stopped. Three marks are painted on the face: an eye, a star and a spiral. The three keys under the face are painted gold, blue and red, like the hands they turn.";
             else if (stopped)
                 msg = "It has stopped again. You can still hear it ticking.";
             else if (backwards)
@@ -60,6 +62,12 @@ namespace ZombieEscape
         }
 
         public string HandName(int hand) => HandNames[hand];
+
+        /// <summary>"short hand (gold)" in that hand's colour, for prompts.</summary>
+        public string HandLabel(int hand) => $"<color={HandColours[hand]}>{HandNames[hand]} ({ColourNames[hand]})</color>";
+
+        /// <summary>The hour the hand currently points at, 1-12.</summary>
+        public int HandHour(int hand) => Steps[hand] == 0 ? 12 : Steps[hand];
 
         public void Step(int hand, int dir)
         {
@@ -163,7 +171,8 @@ namespace ZombieEscape
         public int Hand;
         public Transform Knob;
 
-        public string Prompt => Clock.Solved ? null : $"turn the {Clock.HandName(Hand)}   <size=20>RMB: back</size>";
+        public string Prompt => Clock.Solved ? null
+            : $"turn the {Clock.HandLabel(Hand)}, now at {Clock.HandHour(Hand)}   <size=20>right click: back</size>";
         public bool CanInteract => !Clock.Solved;
         public bool Repeat => false;
 

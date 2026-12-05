@@ -23,6 +23,15 @@ namespace ZombieEscape
             set => PlayerPrefs.SetFloat("ze_fov", value);
         }
 
+        static float? brightness;
+
+        /// <summary>Extra exposure in EV stops (Settings > Brightness). Read every frame, so it is cached.</summary>
+        public static float Brightness
+        {
+            get => brightness ??= PlayerPrefs.GetFloat("ze_bright", 0.3f);
+            set { brightness = value; PlayerPrefs.SetFloat("ze_bright", value); }
+        }
+
         /// <summary>Best completion time in seconds, or -1 if the game was never completed.</summary>
         public static float BestTime
         {
