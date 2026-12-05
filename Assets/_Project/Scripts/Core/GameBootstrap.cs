@@ -29,7 +29,7 @@ namespace ZombieEscape
             // indoor lighting environment
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.075f, 0.068f, 0.065f);
+            RenderSettings.ambientLight = new Color(0.11f, 0.1f, 0.095f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = new Color(0.02f, 0.018f, 0.016f);
@@ -128,8 +128,8 @@ namespace ZombieEscape
             flash.type = LightType.Spot;
             flash.spotAngle = 55f;
             flash.innerSpotAngle = 25f;
-            flash.range = 14f;
-            flash.intensity = 2.2f;
+            flash.range = 18f;
+            flash.intensity = 3.2f;
             flash.color = new Color(1f, 0.95f, 0.85f);
             flash.shadows = LightShadows.Soft;
             flash.enabled = false;

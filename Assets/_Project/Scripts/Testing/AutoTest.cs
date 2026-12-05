@@ -163,6 +163,19 @@ namespace ZombieEscape
             yield return null;
         }
 
+        /// <summary>Waits until head bob / camera shake stop moving the camera after a teleport.</summary>
+        IEnumerator Settle()
+        {
+            Vector3 last = fpc.Cam.transform.position;
+            for (int i = 0; i < 30; i++)
+            {
+                yield return null;
+                Vector3 now = fpc.Cam.transform.position;
+                if (i >= 2 && (now - last).sqrMagnitude < 1e-6f) break;
+                last = now;
+            }
+        }
+
         IEnumerator Read(Readable r)
         {
             if (r == null) { Fail("missing readable"); yield break; }
@@ -205,11 +218,14 @@ namespace ZombieEscape
 
             yield return W(0.5f);
             Check("Main menu shown on launch", gm.State == GameState.Menu);
+            Check("Title screen is silent", !AudioManager.I.MusicAudible);
+            CheckMenuLayout();
             Shot("00_menu_background");
             gm.StartGame();
             UIManager.I.FadeIn(0.1f);
             yield return W(1f);
             Check("Game starts in Playing state", gm.State == GameState.Playing);
+            Check("Music fades in once the game starts", AudioManager.I.MusicAudible);
             Check("NavMesh baked (café)", NavMesh.SamplePosition(new Vector3(10, 0, 5), out _, 0.5f, NavMesh.AllAreas));
             Check("NavMesh baked (bunker)", NavMesh.SamplePosition(new Vector3(16, -4, 40), out _, 0.5f, NavMesh.AllAreas));
             Check("NavMesh baked (memory room)", NavMesh.SamplePosition(new Vector3(16.25f, -4, 55.5f), out _, 0.5f, NavMesh.AllAreas));
@@ -242,6 +258,7 @@ namespace ZombieEscape
 
             // hint system
             Check("Hint (level 3) for the register gives the code", HintSystem.Peek(2).Contains("0-8-2-4"), HintSystem.Peek(2));
+            Check("Hints 1 and 2 for the register don't give the code away", !HintSystem.Peek(0).Contains("08") && !HintSystem.Peek(1).Contains("08") && !HintSystem.Peek(1).Contains("receipt"), HintSystem.Peek(1));
             HintSystem.I.RequestHint();
             Check("Asking for a hint does not pause the game", gm.State == GameState.Playing && Time.timeScale > 0.5f);
 
@@ -261,7 +278,12 @@ namespace ZombieEscape
             Check("Register contents hidden while locked", reg.KeyInside != null && !reg.KeyInside.Available && !reg.PaperInside.isActiveAndEnabled);
             yield return FocusOn(new Vector3(7.3f, 0, 8.55f), 0, reg.Dials[1].KeyCap.position);
             Check("Raycast focuses a register key", inter.Focus is RegisterDial, inter.FocusPrompt ?? ("none; " + RayDiag()));
+            Check("Focused register key is highlighted", reg.Dials[1].KeyCap.GetComponent<Renderer>().HasPropertyBlock());
             Shot("03_register");
+            var totalKey = Find<RegisterEnter>();
+            yield return FocusOn(new Vector3(7.3f, 0, 8.55f), 0, totalKey.KeyCap.position);
+            Check("Raycast focuses the TOTAL key", inter.Focus is RegisterEnter, inter.FocusPrompt ?? ("none; " + RayDiag()));
+            Check("Highlight moves off the digit key", !reg.Dials[1].KeyCap.GetComponent<Renderer>().HasPropertyBlock());
             // wrong code first: 1234
             int[] wrong = { 1, 2, 3, 4 };
             for (int i = 0; i < 4; i++) for (int k = 0; k < wrong[i]; k++) reg.Dials[i].Adjust(1);
@@ -301,6 +323,7 @@ namespace ZombieEscape
             var clock = Find<WallClock>();
             yield return FocusOn(new Vector3(1.7f, 0, 6.0f), -90, clock.transform.position + Vector3.up * 1.5f + Vector3.right * 0.45f);
             Check("Raycast focuses a clock key", inter.Focus is ClockKnob, inter.FocusPrompt ?? ("none; " + RayDiag()));
+            Check("Clock key prompt names the hand's colour and position", inter.FocusPrompt != null && inter.FocusPrompt.Contains("now at") && inter.FocusPrompt.Contains("("), inter.FocusPrompt ?? "none");
             Shot("06_clock");
             yield return Read(Doc("Closing Note"));
             yield return Read(Doc("Scratches on the Shelf"));
@@ -332,6 +355,21 @@ namespace ZombieEscape
             lv.CafeDoor.Interact(inter);
             yield return W(1.2f);
             Check("Café door opens", lv.CafeDoor.IsOpen);
+
+            // the pocket between the open café door and the corner must not be a safe spot
+            Tp(new Vector3(0.5f, 0, 11.4f), 90);
+            yield return W(0.3f);
+            int hitsBefore = gm.Health.HitsTaken;
+            NavMesh.SamplePosition(new Vector3(4f, 0, 8f), out var zh, 2f, NavMesh.AllAreas);
+            var pocketZ = ZombieAI.Spawn(zh.position, -45f, 4242);
+            yield return WaitFor(() => gm.Health.HitsTaken > hitsBefore, 20f);
+            Check("A zombie can reach you behind the open café door", gm.Health.HitsTaken > hitsBefore,
+                $"zombie at {pocketZ.transform.position}, player at {fpc.transform.position}");
+            Destroy(pocketZ.gameObject);
+            yield return null;
+            Check("Café door is still open", lv.CafeDoor.IsOpen);
+            Tp(new Vector3(1.75f, 0, 10.8f), 0);
+            yield return W(0.3f);
             yield return Walk(new Vector2(0, 1), 1.2f);
             Check("Walked through café door into hallway", Progression.I.CurrentArea == Area.Hallway, "z=" + fpc.transform.position.z.ToString("F2"));
 
@@ -388,6 +426,8 @@ namespace ZombieEscape
             if (lv.Drawer.Contents.Count == 0) { lv.Drawer.Interact(inter); yield return W(0.4f); lv.Drawer.Interact(inter); yield return W(0.6f); }
             inter.PickUp(lv.Drawer.Contents[0]);
             Tp(new Vector3(2.1f, 0, LevelLayout.WindowZ), 90);
+            yield return Settle();
+            AimBallistic(lv.Button.transform.TransformPoint(new Vector3(0, 0, -0.12f)));
             yield return null;
             AimBallistic(lv.Button.transform.TransformPoint(new Vector3(0, 0, -0.12f)));
             inter.Throw();
@@ -648,6 +688,30 @@ namespace ZombieEscape
             Check("Restart puts the player back in the café", Progression.I.CurrentArea == Area.Cafe);
             Check("Restart clears the cinematic lock", !gm.CinematicLock && !fpc.Cinematic);
             Finish();
+        }
+
+        /// <summary>The Play/Settings/Quit buttons must not cover the title or tagline (playtest feedback).</summary>
+        void CheckMenuLayout()
+        {
+            Rect R(string path)
+            {
+                var go = GameObject.Find(path);
+                if (go == null) return new Rect();
+                var c = new Vector3[4];
+                ((RectTransform)go.transform).GetWorldCorners(c);
+                return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
+            }
+            const string root = "UI/Canvas/MainMenu/Content/";
+            var title = R(root + "Title");
+            var tag = R(root + "Tagline");
+            var buttons = R(root + "Buttons");
+            var note = R(root + "Note");
+            var canvas = R("UI/Canvas/MainMenu");
+            Check("Menu elements found", title.width > 0 && tag.width > 0 && buttons.width > 0 && note.width > 0);
+            Check("Menu buttons sit below the title and tagline", buttons.yMax < tag.yMin && tag.yMax <= title.yMin + 1f,
+                $"screen {Screen.width}x{Screen.height}, title {title}, tagline {tag}, buttons {buttons}");
+            Check("Menu buttons sit above the bottom notes", buttons.yMin > note.yMax, $"buttons {buttons}, note {note}");
+            Check("Menu fits on screen", title.yMax <= canvas.yMax + 1f && note.yMin >= canvas.yMin - 1f, $"canvas {canvas}");
         }
 
         void Finish()

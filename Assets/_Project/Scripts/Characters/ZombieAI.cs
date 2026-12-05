@@ -188,7 +188,8 @@ namespace ZombieEscape
                 {
                     Rig.AttackT = 0;
                     attackCd = 1.3f;
-                    if (!windupHit && Vector3.Distance(transform.position, player.position) < AttackRange + 0.45f && hasLos)
+                    float hitReach = (reachAround != null ? AttackRange + 0.5f : AttackRange) + 0.45f;
+                    if (!windupHit && Vector3.Distance(transform.position, player.position) < hitReach && hasLos)
                     {
                         windupHit = true;
                         health.TakeDamage(Damage, transform.position);
@@ -198,11 +199,14 @@ namespace ZombieEscape
             }
 
             if (attackCd > 0) attackCd -= dt;
-            if (dist < AttackRange && hasLos && attackCd <= 0 && Mathf.Abs(pp.y - transform.position.y) < 1.4f)
+            // reaching around the edge of an open door gives a little extra reach
+            float reach = reachAround != null ? AttackRange + 0.5f : AttackRange;
+            if (dist < reach && hasLos && attackCd <= 0 && Mathf.Abs(pp.y - transform.position.y) < 1.4f)
             {
                 windup = WindupTime;
                 windupHit = false;
                 AudioManager.At(Sfx.ZombieAttack, transform.position + Vector3.up * 1.5f, 1f, Random.Range(0.9f, 1.1f), 20f);
+                if (reachAround != null) reachAround.Shove();
                 return;
             }
 
@@ -217,6 +221,7 @@ namespace ZombieEscape
             {
                 Vector3 target;
                 if (chasing) { target = pp; repathT = 0.25f; }
+                else if (dist < 4f) { target = pp; repathT = 0.5f; }   // this close, they can smell you
                 else if (Time.time - lastSeen < 8f) { target = lastKnown; repathT = 1f; }
                 else
                 {
@@ -225,7 +230,14 @@ namespace ZombieEscape
                     target = pp + new Vector3(r.x, 0, r.y);
                     repathT = 2.5f;
                 }
-                if (NavMesh.SamplePosition(target, out var hit, 4f, NavMesh.AllAreas)) agent.SetDestination(hit.position);
+                if (NavMesh.SamplePosition(target, out var hit, 4f, NavMesh.AllAreas))
+                {
+                    // If the player is somewhere the NavMesh doesn't reach (e.g. tucked behind an open door),
+                    // walk right up to the nearest reachable point instead of stopping a metre short of it.
+                    Vector3 off = hit.position - pp; off.y = 0;
+                    agent.stoppingDistance = off.sqrMagnitude > 0.35f * 0.35f ? 0.1f : 1.1f;
+                    agent.SetDestination(hit.position);
+                }
             }
 
             float v = agent.velocity.magnitude;
@@ -246,16 +258,30 @@ namespace ZombieEscape
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), 360f * dt);
         }
 
+        static readonly RaycastHit[] losHits = new RaycastHit[16];
+
+        /// <summary>The open door between this zombie and the player at the last sight check, if any.</summary>
+        Door reachAround;
+
         bool CheckLos(float dist)
         {
+            reachAround = null;
             if (dist > SightRange) return false;
             Vector3 eye = transform.position + Vector3.up * 1.6f;
             Vector3 to = cam.position - eye;
             float d = to.magnitude;
-            if (Physics.Raycast(eye, to / d, out var hit, d, ~(1 << PlayerInteractor.IgnoreRaycastLayer), QueryTriggerInteraction.Ignore))
+            int n = Physics.RaycastNonAlloc(eye, to / d, losHits, d, ~(1 << PlayerInteractor.IgnoreRaycastLayer), QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
             {
-                // our own collider is never hit (ray starts inside it); anything else blocks
-                if (hit.collider.GetComponentInParent<ZombieAI>() == null) return false;
+                var col = losHits[i].collider;
+                // our own collider is never hit (ray starts inside it); other zombies don't block either
+                if (col.GetComponentInParent<ZombieAI>() != null) continue;
+                // An open door panel doesn't hide you from a zombie standing right next to it: it can reach
+                // around the edge. Without this, the pocket between an open door and the wall was a safe spot
+                // (the panel carves the NavMesh shut, so zombies could neither see nor reach you there).
+                var door = col.GetComponentInParent<Door>();
+                if (door != null && door.IsOpen && !door.Locked && dist < AttackRange + 0.8f) { reachAround = door; continue; }
+                return false;
             }
             return true;
         }

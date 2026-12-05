@@ -125,7 +125,7 @@ namespace ZombieEscape
         public Renderer Digit;
         public Transform KeyCap;
 
-        public string Prompt => Lock.Opened ? null : "change the digit (" + Value + ")   <size=20>RMB: back</size>";
+        public string Prompt => Lock.Opened ? null : "raise the digit (" + Value + ")   <size=20>right click: lower</size>";
         public bool CanInteract => !Lock.Opened;
         public bool Repeat => false;
 
@@ -165,7 +165,7 @@ namespace ZombieEscape
     {
         public RegisterLock Lock;
         public Transform KeyCap;
-        public string Prompt => Lock.Opened ? null : $"press TOTAL  <size=20>(entered {Lock.Entered.Substring(0, 2)}:{Lock.Entered.Substring(2, 2)})</size>";
+        public string Prompt => Lock.Opened ? null : $"press <color=#E0473A>TOTAL</color> to try {Lock.Entered.Substring(0, 2)}:{Lock.Entered.Substring(2, 2)}";
         public bool CanInteract => !Lock.Opened;
 
         public void Interact(PlayerInteractor who)
