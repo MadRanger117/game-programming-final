@@ -104,13 +104,21 @@ namespace ZombieEscape
                 d.KeyCap = cap.transform;
                 lockC.Dials.Add(d);
             }
+            // TOTAL: a big, lit red key with a brass collar, so it reads as "the button" next to the digit keys
             var total = B.Group("TotalKey", reg, Vector3.zero);
-            var tcap = B.LBox(total, "Cap", new Vector3(0.185f, 0.16f, -0.1f), new Vector3(0.06f, 0.026f, 0.05f), Pal.Brass, true, Quaternion.Euler(-12, 0, 0));
+            B.LBox(total, "Collar", new Vector3(0.19f, 0.152f, -0.1f), new Vector3(0.082f, 0.014f, 0.072f), Pal.Brass, false, Quaternion.Euler(-12, 0, 0));
+            var tcap = B.LBox(total, "Cap", new Vector3(0.19f, 0.168f, -0.1f), new Vector3(0.068f, 0.03f, 0.06f),
+                Mats.Emissive(new Color(0.75f, 0.12f, 0.08f), new Color(1f, 0.22f, 0.1f) * 0.9f), true, Quaternion.Euler(-12, 0, 0));
             var te = total.gameObject.AddComponent<RegisterEnter>();
             te.Lock = lockC;
             te.KeyCap = tcap.transform;
-            var lbl = B.LBox(total, "Label", new Vector3(0.185f, 0.175f, -0.1f), new Vector3(0.04f, 0.002f, 0.012f), Pal.Black, false, Quaternion.Euler(-12, 0, 0));
+            var lbl = B.LBox(total, "Label", new Vector3(0.19f, 0.185f, -0.1f), new Vector3(0.044f, 0.002f, 0.012f), Pal.Paper, false, Quaternion.Euler(-12, 0, 0));
             _ = lbl;
+            var thit = new GameObject("TotalHit");
+            thit.transform.SetParent(total, false);
+            thit.transform.localPosition = new Vector3(0.19f, 0.17f, -0.1f);
+            thit.transform.localRotation = Quaternion.Euler(-12, 0, 0);
+            thit.AddComponent<BoxCollider>().size = new Vector3(0.09f, 0.06f, 0.08f);
 
             // the cash drawer: slides out toward the customer when the right time is entered
             var slide = B.Group("CashDrawer", reg, new Vector3(0, 0.045f, 0.02f));
@@ -251,9 +259,17 @@ namespace ZombieEscape
                 B.LBox(h, "Hand", new Vector3(0, (len - tail) / 2, 0), new Vector3(wdt, len + tail, 0.004f), m, false, null, 1f, false);
                 return h;
             }
-            var hour = Hand("HourHand", -0.452f, 0.1f, 0.022f, Pal.Black, 0.02f);
-            var min = Hand("MinuteHand", -0.457f, 0.16f, 0.013f, Pal.Black, 0.03f);
-            var sec = Hand("SecondHand", -0.462f, 0.17f, 0.005f, Mats.Lit(new Color(0.55f, 0.08f, 0.06f), 0.4f), 0.05f);
+            // Each hand has its own colour, and its winding key below the face is painted to match
+            // (playtest: it was hard to tell which hand was where).
+            var handMats = new[]
+            {
+                Mats.Emissive(new Color(0.85f, 0.62f, 0.22f), new Color(0.35f, 0.24f, 0.06f)),   // short: gold
+                Mats.Emissive(new Color(0.12f, 0.22f, 0.55f), new Color(0.03f, 0.07f, 0.2f)),    // long: blue
+                Mats.Emissive(new Color(0.75f, 0.1f, 0.07f), new Color(0.3f, 0.03f, 0.02f)),     // thin: red
+            };
+            var hour = Hand("HourHand", -0.452f, 0.1f, 0.026f, handMats[0], 0.02f);
+            var min = Hand("MinuteHand", -0.457f, 0.165f, 0.016f, handMats[1], 0.03f);
+            var sec = Hand("SecondHand", -0.462f, 0.175f, 0.007f, handMats[2], 0.05f);
             B.Prim(PrimitiveType.Cylinder, t, "Cap", new Vector3(0, 1.76f, -0.466f), new Vector3(0.025f, 0.006f, 0.025f), Pal.Brass, Quaternion.Euler(90, 0, 0));
 
             var clock = t.gameObject.AddComponent<WallClock>();
@@ -270,8 +286,8 @@ namespace ZombieEscape
                 var knob = new GameObject("KnobTurn").transform;
                 knob.SetParent(kg, false);
                 B.Prim(PrimitiveType.Cylinder, knob, "Shaft", new Vector3(0, 0, -0.015f), new Vector3(0.02f, 0.015f, 0.02f), Pal.Brass, Quaternion.Euler(90, 0, 0));
-                B.LBox(knob, "Wing", new Vector3(0, 0, -0.032f), new Vector3(0.055f, 0.016f, 0.01f), Pal.Handle);
-                B.LBox(kg, "Icon", new Vector3(0, -0.055f, -0.002f), new Vector3(iconW[i], iconLen[i], 0.003f), Pal.Black);
+                B.LBox(knob, "Wing", new Vector3(0, 0, -0.032f), new Vector3(0.06f, 0.02f, 0.012f), handMats[i]);
+                B.LBox(kg, "Icon", new Vector3(0, -0.055f, -0.002f), new Vector3(iconW[i] * 1.6f, iconLen[i], 0.003f), handMats[i]);
                 var col = kg.gameObject.AddComponent<BoxCollider>();
                 col.center = new Vector3(0, -0.02f, -0.02f);
                 col.size = new Vector3(0.1f, 0.12f, 0.06f);

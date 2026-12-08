@@ -97,6 +97,14 @@ namespace ZombieEscape
             AudioManager.At(Sfx.DoorClose, transform.position + Vector3.up, 0.9f);
         }
 
+        /// <summary>A zombie grabbing at an open door to reach whoever is behind it: bang + shudder.</summary>
+        public void Shove()
+        {
+            if (!IsOpen) return;
+            AudioManager.At(Sfx.Bang, Pivot.position + Vector3.up, 0.8f, Random.Range(1.0f, 1.15f), 25f);
+            if (Panel != null) StartCoroutine(Rattle());
+        }
+
         /// <summary>Leaves the door slightly open (no sound) - used to dress scenes.</summary>
         public void SetAjar(float degrees) { target = degrees; }
 

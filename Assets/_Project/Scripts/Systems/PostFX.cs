@@ -23,6 +23,8 @@ namespace ZombieEscape
         public float TargetDistortion = 0f;
         public float TargetGrain = 0.18f;
 
+        const float MinEffect = 0.002f;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { I = null; }
 
@@ -46,7 +48,7 @@ namespace ZombieEscape
 
             color = p.Add<ColorAdjustments>(true);
             color.saturation.Override(0f);
-            color.postExposure.Override(0f);
+            color.postExposure.Override(GameSettings.Brightness);
             color.contrast.Override(8f);
 
             var tone = p.Add<Tonemapping>(true);
@@ -56,11 +58,16 @@ namespace ZombieEscape
             grain.type.Override(FilmGrainLookup.Medium2);
             grain.intensity.Override(0.18f);
 
+            // Chromatic aberration and lens distortion are never fully zero. At zero URP strips their shader
+            // keywords, so the first damage pulse or hallucination needs a new post-processing variant. In the
+            // editor that variant compiles asynchronously and the whole screen flashes cyan for a frame
+            // (playtest: "the screen flashed blue when the zombie first showed"). A tiny floor keeps the
+            // variant in use from the first frame of the menu, so it is compiled before play starts.
             chroma = p.Add<ChromaticAberration>(true);
-            chroma.intensity.Override(0f);
+            chroma.intensity.Override(MinEffect);
 
             lens = p.Add<LensDistortion>(true);
-            lens.intensity.Override(0f);
+            lens.intensity.Override(MinEffect);
             lens.scale.Override(1f);
 
             vol.sharedProfile = p;
@@ -83,11 +90,12 @@ namespace ZombieEscape
             vig.intensity.value = Mathf.Lerp(vig.intensity.value, TargetVignette, dt * 2f) * (1 - red) + red * 0.5f;
             vig.color.value = Color.Lerp(Color.black, new Color(0.55f, 0f, 0f), red);
             color.saturation.value = Mathf.Lerp(color.saturation.value, TargetSaturation - red * 20f, dt * 2f);
-            color.postExposure.value = Mathf.Lerp(color.postExposure.value, TargetExposure, dt * 2f);
+            color.postExposure.value = Mathf.Lerp(color.postExposure.value, TargetExposure + GameSettings.Brightness, dt * 2f);
             distortPulse = Mathf.MoveTowards(distortPulse, 0, dt * 0.6f);
-            chroma.intensity.value = Mathf.Lerp(chroma.intensity.value, TargetChroma + damage * 0.6f + distortPulse * 0.8f, dt * 4f);
+            chroma.intensity.value = Mathf.Max(MinEffect, Mathf.Lerp(chroma.intensity.value, TargetChroma + damage * 0.6f + distortPulse * 0.8f, dt * 4f));
             float wob = distortPulse * Mathf.Sin(Time.unscaledTime * 7f);
-            lens.intensity.value = Mathf.Lerp(lens.intensity.value, TargetDistortion + wob * 0.6f, dt * 6f);
+            float li = Mathf.Lerp(lens.intensity.value, TargetDistortion + wob * 0.6f, dt * 6f);
+            lens.intensity.value = Mathf.Abs(li) < MinEffect ? MinEffect : li;
             grain.intensity.value = Mathf.Lerp(grain.intensity.value, TargetGrain, dt * 2f);
         }
     }

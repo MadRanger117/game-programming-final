@@ -24,7 +24,7 @@ namespace ZombieEscape
         float settle;
         bool playing;
 
-        public string Prompt => Tuned ? null : $"tune the radio  ({Freq / 10}.{Freq % 10} MHz)   <size=20>hold E / RMB to sweep</size>";
+        public string Prompt => Tuned ? null : $"tune the radio  ({Freq / 10}.{Freq % 10} MHz)   <size=20>hold E / right click to sweep</size>";
         public bool CanInteract => !Tuned && !playing;
         public bool Repeat => true;
 
